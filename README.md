@@ -9,3 +9,5 @@ Menu and FAQ are implemented. AI, real applications, cabinet authentication, ban
 Optional welcome animation: upload approved Fidenta-Pulse-Reference-Telegram.gif to the DEV host and set BANNER_PATH to its absolute path. If unset, text menu works without animation. Startup refuses to poll when a webhook is active. Do not upload credentials or real client data.
 
 Alternative banner setup: send the approved GIF as an animation to the DEV bot. It replies with the Telegram file_id. Set BANNER_FILE_ID on Railway to that ID and redeploy. This setting overrides BANNER_PATH. Invalid animation references fall back to text. The reference is not a bot token. No uploaded user media is stored in GitHub.
+
+DEV HD import: send an original silent H.264 MP4 as a document with caption /banner (max 5 MiB). The bot reuploads the bytes as an animation to the same private chat and returns its new animation file_id. The active banner is not changed until BANNER_FILE_ID is updated on the host. No media is persisted by the app.

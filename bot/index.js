@@ -1,3 +1,4 @@
+import {bannerImport,importMp4} from './banner-import.js';
 import {loadBanner,animationPayload,bannerReference,fileIdPayload} from './banner.js';
 import {screen,isDevBot,route} from './menu.js';
 const token=process.env.BOT_TOKEN;
@@ -8,6 +9,13 @@ async function api(method,body={}) {
  const data=await response.json();
  if(!response.ok||!data.ok) {const err=new Error('Telegram API failure: '+method);err.code=data.error_code;err.unchanged=['editMessageText','editMessageCaption'].includes(method)&&data.description?.includes('message is not modified');err.retryAfter=data.parameters?.retry_after;throw err;}
  return data.result;
+}
+async function download(path,maxBytes){
+ const res=await fetch(`https://api.telegram.org/file/bot${token}/${path}`,{redirect:'error',signal:AbortSignal.timeout(20000)});
+ if(!res.ok||!res.body||Number(res.headers.get('content-length'))>maxBytes) throw new Error('Media download failed');
+ const chunks=[];let size=0;
+ for await(const chunk of res.body){size+=chunk.length;if(size>maxBytes)throw new Error('Media too large');chunks.push(Buffer.from(chunk));}
+ return Buffer.concat(chunks);
 }
 async function main(){
  const me=await api('getMe');
@@ -30,6 +38,18 @@ async function main(){
      }
     }else if(bannerReference(m)){
      await api('sendMessage',{chat_id:m.chat.id,text:'Идентификатор анимации для настройки DEV:\n'+bannerReference(m)});
+     }else if(bannerImport(m)){
+     const media=bannerImport(m);
+     if(media.kind==='instructions'){
+      await api('sendMessage',{chat_id:m.chat.id,text:'Для импорта HD-баннера отправьте MP4 как файл (без сжатия) с подписью /banner.'});
+     }else if(media.kind==='invalid'){
+      await api('sendMessage',{chat_id:m.chat.id,text:'Нужен MP4 без звука, размером до 5 МБ.'});
+     }else{
+      let id;
+      try{id=await importMp4({api,download,chatId:m.chat.id,media});}
+      catch{console.warn('DEV banner import failed');}
+      await api('sendMessage',{chat_id:m.chat.id,text:id?'Идентификатор HD-анимации для настройки DEV:\n'+id:'Не удалось импортировать MP4. Отправьте исходный файл без сжатия и без звука.'});
+     }
     }else if(m?.chat?.type==='private'&&typeof m.text==='string'){
      const page=route(m.text);
      if(page==='home'&&(bannerId||banner)){
