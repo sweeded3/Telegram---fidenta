@@ -1,3 +1,4 @@
+import {createAvatarHandler} from './avatar.mjs';
 import {readEmojiIds,stripEmoji,emojiProbe} from './emoji.js';
 import {bannerImport,importMp4} from './banner-import.js';
 import {loadBanner,animationPayload,bannerReference,fileIdPayload} from './banner.js';
@@ -30,6 +31,7 @@ async function download(path,maxBytes){
 async function main(){
  const me=await api('getMe');
  if(!isDevBot(me)) throw new Error('DEV bot identity mismatch');
+ const handleAvatar=createAvatarHandler();
  const banner=await loadBanner(process.env.BANNER_PATH);
  const bannerId=process.env.BANNER_FILE_ID?.trim();
  const emojiIds=readEmojiIds(process.env.BUTTON_EMOJI_IDS);
@@ -47,6 +49,10 @@ async function main(){
      if(q.message?.chat?.type==='private'&&q.message.chat.id===q.from.id&&q.data?.startsWith('nav:')){
       try{const s=screen(q.data.slice(4),url,emojiIds);const {text,...rest}=s;await api(q.message.animation?'editMessageCaption':'editMessageText',{chat_id:q.message.chat.id,message_id:q.message.message_id,...rest,...(q.message.animation?{caption:text}:{text})});}catch(e){if(!e.unchanged)throw e;}
      }
+    }else if(m?.chat?.type==='private'&&m.from?.id===m.chat.id&&!m.from.is_bot&&/^\/myid(?:@fidenta_dev_bot)?\s*$/i.test(m.text??'')){
+     await api('sendMessage',{chat_id:m.chat.id,text:'Ваш Telegram ID: '+m.from.id});
+    }else if(await handleAvatar(m)){
+     // Consumed: avatar commands must not reach the ordinary menu/media handlers.
     }else if(bannerReference(m)){
      await api('sendMessage',{chat_id:m.chat.id,text:'Идентификатор анимации для настройки DEV:\n'+bannerReference(m)});
      }else if(bannerImport(m)){
