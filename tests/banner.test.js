@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {animationPayload,loadBanner} from '../bot/banner.js';import {screen} from '../bot/menu.js';
+test('animation carries same menu',()=>{const s=screen('home','https://example.com');const p=animationPayload(123,s,new Blob(['GIF89a'],{type:'image/gif'}));assert.equal(p.get('chat_id'),'123');assert.equal(p.get('caption'),s.text);assert.deepEqual(JSON.parse(p.get('reply_markup')),s.reply_markup);assert.equal(p.get('animation').name,'Fidenta-Pulse-Reference-Telegram.gif');});
+test('optional banner',async()=>assert.equal(await loadBanner(''),null));

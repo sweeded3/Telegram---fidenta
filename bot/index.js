@@ -1,16 +1,20 @@
+import {loadBanner,animationPayload} from './banner.js';
 import {screen,isDevBot,route} from './menu.js';
 const token=process.env.BOT_TOKEN;
 const url=process.env.MINI_APP_URL;
 if(!token||!url||new URL(url).protocol!=='https:') throw new Error('Set BOT_TOKEN and HTTPS MINI_APP_URL');
 async function api(method,body={}) {
- const response=await fetch(`https://api.telegram.org/bot${token}/${method}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(45000)});
+ const response=await fetch(`https://api.telegram.org/bot${token}/${method}`,{method:'POST',headers:body instanceof FormData?undefined:{'Content-Type':'application/json'},body:body instanceof FormData?body:JSON.stringify(body),signal:AbortSignal.timeout(45000)});
  const data=await response.json();
- if(!response.ok||!data.ok) {const err=new Error('Telegram API failure: '+method);err.code=data.error_code;err.unchanged=method==='editMessageText'&&data.description?.includes('message is not modified');err.retryAfter=data.parameters?.retry_after;throw err;}
+ if(!response.ok||!data.ok) {const err=new Error('Telegram API failure: '+method);err.code=data.error_code;err.unchanged=['editMessageText','editMessageCaption'].includes(method)&&data.description?.includes('message is not modified');err.retryAfter=data.parameters?.retry_after;throw err;}
  return data.result;
 }
 async function main(){
  const me=await api('getMe');
  if(!isDevBot(me)) throw new Error('DEV bot identity mismatch');
+ const banner=await loadBanner(process.env.BANNER_PATH);
+ const webhook=await api('getWebhookInfo');
+ if(webhook.url) throw new Error('DEV webhook active; polling not started');
  let offset=0;
  while(true){
   try{
@@ -20,11 +24,11 @@ async function main(){
     if(q){
      await api('answerCallbackQuery',{callback_query_id:q.id});
      if(q.message?.chat?.type==='private'&&q.message.chat.id===q.from.id&&q.data?.startsWith('nav:')){
-      try{await api('editMessageText',{chat_id:q.message.chat.id,message_id:q.message.message_id,...screen(q.data.slice(4),url)});}catch(e){if(!e.unchanged)throw e;}
+      try{const s=screen(q.data.slice(4),url);const {text,...rest}=s;await api(q.message.animation?'editMessageCaption':'editMessageText',{chat_id:q.message.chat.id,message_id:q.message.message_id,...rest,...(q.message.animation?{caption:text}:{text})});}catch(e){if(!e.unchanged)throw e;}
      }
     }else if(m?.chat?.type==='private'&&typeof m.text==='string'){
      const page=route(m.text);
-     await api('sendMessage',{chat_id:m.chat.id,...(page?screen(page,url):{text:'Интеллектуальный помощник ещё не подключён. Воспользуйтесь меню /menu или разделом /help.'})});
+     if(page==='home'&&banner){await api('sendAnimation',animationPayload(m.chat.id,screen(page,url),banner));}else{await api('sendMessage',{chat_id:m.chat.id,...(page?screen(page,url):{text:'Интеллектуальный помощник ещё не подключён. Воспользуйтесь меню /menu или разделом /help.'})});}
     }
     offset=update.update_id+1;
    }
