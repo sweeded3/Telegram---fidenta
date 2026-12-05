@@ -1,2 +1,7 @@
-# Telegram---fidenta
-Tg mini app
+# Fidenta Telegram — DEV
+
+Only @fidenta_dev_bot is allowed by startup identity guard. Node.js 22+. No production token or personal data.
+
+Host environment: BOT_TOKEN (DEV only), MINI_APP_URL (HTTPS, approved public site or DEV app). Never commit .env. Start: npm start. Offline tests: npm test.
+
+Menu and FAQ are implemented. AI, real applications, cabinet authentication, banner and object catalogue are pending. The current catalogue entry links to the configured public site. No real requests are sent. Only one polling process per bot; ensure no webhook is active before starting. Production changes require explicit owner approval.
