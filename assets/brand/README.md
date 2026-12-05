@@ -1,0 +1,1 @@
+Approved website SVG source assets copied read-only from KeeGooRoomiE/fidenta-landing dev. These are source vectors, not Telegram emoji files. Adapt to 100×100 transparent PNG/WebM for custom emoji after design review.

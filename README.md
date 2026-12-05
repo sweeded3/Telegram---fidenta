@@ -11,3 +11,5 @@ Optional welcome animation: upload approved Fidenta-Pulse-Reference-Telegram.gif
 Alternative banner setup: send the approved GIF as an animation to the DEV bot. It replies with the Telegram file_id. Set BANNER_FILE_ID on Railway to that ID and redeploy. This setting overrides BANNER_PATH. Invalid animation references fall back to text. The reference is not a bot token. No uploaded user media is stored in GitHub.
 
 DEV HD import: send an original silent H.264 MP4 as a document with caption /banner (max 5 MiB). The bot reuploads the bytes as an animation to the same private chat and returns its new animation file_id. The active banner is not changed until BANNER_FILE_ID is updated on the host. No media is persisted by the app.
+
+Optional button icons: /emoji followed by a Telegram custom emoji in the same private message probes permission and reports its ID. BUTTON_EMOJI_IDS is an optional JSON object mapping open, objects, investor, owner, about, faq, contact, cabinet and home to custom emoji ID strings. Invalid configuration is ignored; API 400 with icons retries without them. Do not use standard Unicode emoji IDs. DEV only.

@@ -1,14 +1,24 @@
+import {readEmojiIds,stripEmoji,emojiProbe} from './emoji.js';
 import {bannerImport,importMp4} from './banner-import.js';
 import {loadBanner,animationPayload,bannerReference,fileIdPayload} from './banner.js';
 import {screen,isDevBot,route} from './menu.js';
 const token=process.env.BOT_TOKEN;
 const url=process.env.MINI_APP_URL;
 if(!token||!url||new URL(url).protocol!=='https:') throw new Error('Set BOT_TOKEN and HTTPS MINI_APP_URL');
-async function api(method,body={}) {
+async function apiRaw(method,body={}) {
  const response=await fetch(`https://api.telegram.org/bot${token}/${method}`,{method:'POST',headers:body instanceof FormData?undefined:{'Content-Type':'application/json'},body:body instanceof FormData?body:JSON.stringify(body),signal:AbortSignal.timeout(45000)});
  const data=await response.json();
  if(!response.ok||!data.ok) {const err=new Error('Telegram API failure: '+method);err.code=data.error_code;err.unchanged=['editMessageText','editMessageCaption'].includes(method)&&data.description?.includes('message is not modified');err.retryAfter=data.parameters?.retry_after;throw err;}
  return data.result;
+}
+async function api(method,body={}){
+ try{return await apiRaw(method,body);}
+ catch(e){
+  const plain=e.code===400?stripEmoji(body):null;
+  if(!plain)throw e;
+  console.warn('DEV custom emoji rejected; retrying without icons');
+  return apiRaw(method,plain);
+ }
 }
 async function download(path,maxBytes){
  const res=await fetch(`https://api.telegram.org/file/bot${token}/${path}`,{redirect:'error',signal:AbortSignal.timeout(20000)});
@@ -22,6 +32,7 @@ async function main(){
  if(!isDevBot(me)) throw new Error('DEV bot identity mismatch');
  const banner=await loadBanner(process.env.BANNER_PATH);
  const bannerId=process.env.BANNER_FILE_ID?.trim();
+ const emojiIds=readEmojiIds(process.env.BUTTON_EMOJI_IDS);
  const webhook=await api('getWebhookInfo');
  if(webhook.url) throw new Error('DEV webhook active; polling not started');
  console.log('Fidenta DEV polling ready');
@@ -34,7 +45,7 @@ async function main(){
     if(q){
      await api('answerCallbackQuery',{callback_query_id:q.id});
      if(q.message?.chat?.type==='private'&&q.message.chat.id===q.from.id&&q.data?.startsWith('nav:')){
-      try{const s=screen(q.data.slice(4),url);const {text,...rest}=s;await api(q.message.animation?'editMessageCaption':'editMessageText',{chat_id:q.message.chat.id,message_id:q.message.message_id,...rest,...(q.message.animation?{caption:text}:{text})});}catch(e){if(!e.unchanged)throw e;}
+      try{const s=screen(q.data.slice(4),url,emojiIds);const {text,...rest}=s;await api(q.message.animation?'editMessageCaption':'editMessageText',{chat_id:q.message.chat.id,message_id:q.message.message_id,...rest,...(q.message.animation?{caption:text}:{text})});}catch(e){if(!e.unchanged)throw e;}
      }
     }else if(bannerReference(m)){
      await api('sendMessage',{chat_id:m.chat.id,text:'Идентификатор анимации для настройки DEV:\n'+bannerReference(m)});
@@ -51,11 +62,20 @@ async function main(){
       await api('sendMessage',{chat_id:m.chat.id,text:id?'Идентификатор HD-анимации для настройки DEV:\n'+id:'Не удалось импортировать MP4. Отправьте исходный файл без сжатия и без звука.'});
      }
     }else if(m?.chat?.type==='private'&&typeof m.text==='string'){
+     const probe=emojiProbe(m);
+     if(probe!==null){
+      if(!probe.length){await api('sendMessage',{chat_id:m.chat.id,text:'Отправьте /emoji и один кастомный эмодзи Telegram в том же сообщении.'});}
+      else{
+       const payload={chat_id:m.chat.id,text:'Проверка фирменных иконок DEV. ID: '+probe.join(', '),reply_markup:{inline_keyboard:probe.map((id,i)=>[{text:'Тест '+(i+1),icon_custom_emoji_id:id,callback_data:'nav:home'}])}};
+       try{await apiRaw('sendMessage',payload);}catch(e){if(e.code!==400)throw e;await api('sendMessage',{chat_id:m.chat.id,text:'Telegram не принял иконки кнопок. Проверьте Premium владельца и тип эмодзи. ID: '+probe.join(', ')});}
+      }
+      offset=update.update_id+1;continue;
+     }
      const page=route(m.text);
      if(page==='home'&&(bannerId||banner)){
-       try{await api('sendAnimation',bannerId?fileIdPayload(m.chat.id,screen(page,url),bannerId):animationPayload(m.chat.id,screen(page,url),banner));}
-       catch(e){if(e.code!==400)throw e;await api('sendMessage',{chat_id:m.chat.id,...screen(page,url)});}
-     }else{await api('sendMessage',{chat_id:m.chat.id,...(page?screen(page,url):{text:'Интеллектуальный помощник ещё не подключён. Воспользуйтесь меню /menu или разделом /help.'})});}
+       try{await api('sendAnimation',bannerId?fileIdPayload(m.chat.id,screen(page,url,emojiIds),bannerId):animationPayload(m.chat.id,screen(page,url,emojiIds),banner));}
+       catch(e){if(e.code!==400)throw e;await api('sendMessage',{chat_id:m.chat.id,...screen(page,url,emojiIds)});}
+     }else{await api('sendMessage',{chat_id:m.chat.id,...(page?screen(page,url,emojiIds):{text:'Интеллектуальный помощник ещё не подключён. Воспользуйтесь меню /menu или разделом /help.'})});}
     }
     offset=update.update_id+1;
    }

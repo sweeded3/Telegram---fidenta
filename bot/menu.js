@@ -1,3 +1,4 @@
+import {withEmoji} from './emoji.js';
 const btn = (text, page) => ({text, callback_data:'nav:'+page});
 const pages = {
  home:'<b>Мастерская капитала</b>\n\nДобро пожаловать в Фидента. Коммерческая недвижимость Санкт-Петербурга: инвестиции, развитие и управление.\n\nВыберите направление.',
@@ -9,11 +10,11 @@ const pages = {
  contact:'<b>Связь с Фидента</b>\n\nВ тестовой версии отправка обращений сотрудникам отключена. Контакты компании доступны на сайте.',
  cabinet:'<b>Контур управления</b>\n\nЛичный кабинет находится в разработке. Реальные документы и персональные данные в DEV недоступны.'
 };
-export function screen(page, url) {
+export function screen(page, url, ids={}) {
  if (!Object.hasOwn(pages,page)) page='home';
  const open={text:'Открыть Фидента',web_app:{url},style:'success'};
  const keyboard=page==='home'?[[open],[btn('Наши объекты','objects')],[btn('Инвесторам','investor'),btn('Собственникам','owner')],[btn('О компании','about'),btn('Задать вопрос','faq')],[btn('Связаться с нами','contact')],[btn('Контур управления','cabinet')]]:[[open],[btn('Главное меню','home')]];
- return {text:pages[page],parse_mode:'HTML',reply_markup:{inline_keyboard:keyboard}};
+ return {text:pages[page],parse_mode:'HTML',reply_markup:withEmoji({inline_keyboard:keyboard},ids)};
 }
 export function isDevBot(info) {return info?.is_bot===true && info.username?.toLowerCase()==='fidenta_dev_bot';}
 export function route(text) {return /^\/(start|menu)(?:@fidenta_dev_bot)?(?:\s|$)/i.test(text??'')?'home': /^\/help(?:\s|$)/i.test(text??'')?'faq':null;}
