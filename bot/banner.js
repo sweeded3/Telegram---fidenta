@@ -14,3 +14,10 @@ export function animationPayload(chatId,screen,banner) {
  form.set('reply_markup',JSON.stringify(screen.reply_markup));
  return form;
 }
+
+export function bannerReference(message) {
+ return message?.chat?.type==='private' && message.animation?.file_id ? message.animation.file_id : null;
+}
+export function fileIdPayload(chatId,screen,fileId) {
+ return {chat_id:chatId,animation:fileId,caption:screen.text,parse_mode:screen.parse_mode,reply_markup:screen.reply_markup};
+}

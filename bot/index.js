@@ -1,4 +1,4 @@
-import {loadBanner,animationPayload} from './banner.js';
+import {loadBanner,animationPayload,bannerReference,fileIdPayload} from './banner.js';
 import {screen,isDevBot,route} from './menu.js';
 const token=process.env.BOT_TOKEN;
 const url=process.env.MINI_APP_URL;
@@ -13,8 +13,10 @@ async function main(){
  const me=await api('getMe');
  if(!isDevBot(me)) throw new Error('DEV bot identity mismatch');
  const banner=await loadBanner(process.env.BANNER_PATH);
+ const bannerId=process.env.BANNER_FILE_ID?.trim();
  const webhook=await api('getWebhookInfo');
  if(webhook.url) throw new Error('DEV webhook active; polling not started');
+ console.log('Fidenta DEV polling ready');
  let offset=0;
  while(true){
   try{
@@ -26,9 +28,14 @@ async function main(){
      if(q.message?.chat?.type==='private'&&q.message.chat.id===q.from.id&&q.data?.startsWith('nav:')){
       try{const s=screen(q.data.slice(4),url);const {text,...rest}=s;await api(q.message.animation?'editMessageCaption':'editMessageText',{chat_id:q.message.chat.id,message_id:q.message.message_id,...rest,...(q.message.animation?{caption:text}:{text})});}catch(e){if(!e.unchanged)throw e;}
      }
+    }else if(bannerReference(m)){
+     await api('sendMessage',{chat_id:m.chat.id,text:'Идентификатор анимации для настройки DEV:\n'+bannerReference(m)});
     }else if(m?.chat?.type==='private'&&typeof m.text==='string'){
      const page=route(m.text);
-     if(page==='home'&&banner){await api('sendAnimation',animationPayload(m.chat.id,screen(page,url),banner));}else{await api('sendMessage',{chat_id:m.chat.id,...(page?screen(page,url):{text:'Интеллектуальный помощник ещё не подключён. Воспользуйтесь меню /menu или разделом /help.'})});}
+     if(page==='home'&&(bannerId||banner)){
+       try{await api('sendAnimation',bannerId?fileIdPayload(m.chat.id,screen(page,url),bannerId):animationPayload(m.chat.id,screen(page,url),banner));}
+       catch(e){if(e.code!==400)throw e;await api('sendMessage',{chat_id:m.chat.id,...screen(page,url)});}
+     }else{await api('sendMessage',{chat_id:m.chat.id,...(page?screen(page,url):{text:'Интеллектуальный помощник ещё не подключён. Воспользуйтесь меню /menu или разделом /help.'})});}
     }
     offset=update.update_id+1;
    }

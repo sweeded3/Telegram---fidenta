@@ -7,3 +7,5 @@ Host environment: BOT_TOKEN (DEV only), MINI_APP_URL (HTTPS, approved public sit
 Menu and FAQ are implemented. AI, real applications, cabinet authentication, banner and object catalogue are pending. The current catalogue entry links to the configured public site. No real requests are sent. Only one polling process per bot; ensure no webhook is active before starting. Production changes require explicit owner approval.
 
 Optional welcome animation: upload approved Fidenta-Pulse-Reference-Telegram.gif to the DEV host and set BANNER_PATH to its absolute path. If unset, text menu works without animation. Startup refuses to poll when a webhook is active. Do not upload credentials or real client data.
+
+Alternative banner setup: send the approved GIF as an animation to the DEV bot. It replies with the Telegram file_id. Set BANNER_FILE_ID on Railway to that ID and redeploy. This setting overrides BANNER_PATH. Invalid animation references fall back to text. The reference is not a bot token. No uploaded user media is stored in GitHub.

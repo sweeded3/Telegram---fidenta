@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {bannerReference,fileIdPayload} from '../bot/banner.js';import {screen} from '../bot/menu.js';
+test('media references only for private animations',()=>{assert.equal(bannerReference({chat:{type:'private'},animation:{file_id:'example'}}),'example');assert.equal(bannerReference({chat:{type:'group'},animation:{file_id:'example'}}),null);});
+test('file id retains keyboard',()=>{const s=screen('home','https://example.com');assert.deepEqual(fileIdPayload(1,s,'example'),{chat_id:1,animation:'example',caption:s.text,parse_mode:s.parse_mode,reply_markup:s.reply_markup});});
