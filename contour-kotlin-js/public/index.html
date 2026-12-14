@@ -1,0 +1,18 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="dark"><title>Фидента · Контур управления</title>
+<link rel="stylesheet" href="app.css">
+<body><svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v11h-7v-7h-4v7H3z"/></symbol>
+<symbol id="objects" viewBox="0 0 24 24"><path d="M3 21V4h12v17H3zm12-11h6v11h-6M7 9h4m-4 4h4m-4 4h4"/></symbol>
+<symbol id="tickets" viewBox="0 0 24 24"><path d="M5 4h14v17H5zM9 2h6v4H9zM8 11h8m-8 5h6"/></symbol>
+<symbol id="leads" viewBox="0 0 24 24"><path d="M3 4h18v13H9l-5 4v-4H3zM7 10h10"/></symbol>
+<symbol id="reports" viewBox="0 0 24 24"><path d="M3 20h18M5 16v-6m7 6V3m7 13v-9"/></symbol>
+<symbol id="bills" viewBox="0 0 24 24"><path d="M4 3h16v18l-4-2-4 2-4-2-4 2zM8 8h8m-8 5h5"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><use href="#leads"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></symbol></defs></svg>
+<header><img src="wordmark.svg" alt=""><span>Фидента</span><button id="role"></button></header>
+<div class="top"><small id="mode">Контур управления · Демо</small><div><button hidden id="back" aria-label="Назад">←</button><h1 id="title"></h1></div></div>
+<main id="main"></main>
+<button hidden id="alerts"><svg viewBox="0 0 24 24"><path d="M5 10a7 7 0 0114 0v4l2 4H3l2-4zM10 21h4"/></svg><span id="notice"></span> →</button>
+<footer>Тестовые данные · Без отправки<br>Не вводите личные данные</footer>
+<nav id="nav"></nav>
+<script src="contour.js"></script></body></html>
